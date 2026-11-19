@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cronograma Agente WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Identidad Grupo Globast (Manual Operativo): rojo profundo, negro rojizo, blanco, Montserrat */
+  :root {
+    --brand: #8c1a18;
+    --brand-dark: #1b0b0b;
+    --brand-2: #a11e1c;
+    --accent: #ffffff;
+    --ink: #1f1414;
+    --muted: #6b5b5b;
+    --line: #eadede;
+    --bg: #ffffff;
+    --soft: #faf5f5;
+    --f1: #4a1212; --f2: #7a1816; --f3: #a11e1c; --f4: #d0312d; --f5: #8a6f6f; --f6: #2a0d0d; --f7: #e0726e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Montserrat", "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); font-size: 13px; line-height: 1.45; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 32px 24px 40px; }
+  .hero { position: relative; color: #fff; border-radius: 14px; padding: 28px 32px 26px; overflow: hidden;
+    background: radial-gradient(ellipse at 30% 40%, #a11e1c 0%, #6e1513 45%, #1b0b0b 100%); }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 14px; }
+  .logo img { width: 54px; height: auto; display: block; }
+  .logo-text { font-weight: 700; font-size: 13px; letter-spacing: 4px; line-height: 1.4; }
+  .logo-text small { display: block; font-weight: 400; font-size: 10px; letter-spacing: 3px; opacity: .75; }
+  .doc-meta { text-align: right; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
+  .hero h1 { font-weight: 300; font-size: 34px; letter-spacing: 3px; text-transform: uppercase; margin: 26px 0 6px; color: #fff; line-height: 1.15; }
+  .hero h1 b { font-weight: 800; letter-spacing: 1px; }
+  .hero .subtitle { color: rgba(255,255,255,.82); margin: 0; font-size: 13px; max-width: 760px; }
+  .handle { margin-top: 18px; font-size: 10px; font-weight: 700; letter-spacing: 3px; opacity: .85; }
+  h2 { font-size: 15px; font-weight: 800; color: var(--brand); margin: 30px 0 12px; text-transform: uppercase; letter-spacing: 2px; padding-bottom: 6px; border-bottom: 2px solid var(--brand); }
+  .summary { margin-top: 18px; }
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .kpi { background: var(--soft); border-left: 4px solid var(--brand); border-radius: 8px; padding: 12px 14px; }
+  .kpi b { display: block; font-size: 20px; color: var(--brand); }
+  .kpi span { color: var(--muted); font-size: 12px; }
+
+  /* Gantt */
+  .gantt { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .g-row { display: grid; grid-template-columns: 290px repeat(10, 1fr); border-top: 1px solid var(--line); min-height: 34px; }
+  .g-row:first-child { border-top: 0; }
+  .g-head { background: var(--brand-dark); color: #fff; font-weight: 700; font-size: 12px; }
+  .g-head div { padding: 8px 4px; text-align: center; }
+  .g-head div:first-child { text-align: left; padding-left: 12px; }
+  .g-label { padding: 7px 12px; display: flex; align-items: center; gap: 8px; border-right: 1px solid var(--line); }
+  .g-phase .g-label { font-weight: 700; background: var(--soft); }
+  .g-task .g-label { padding-left: 30px; color: var(--muted); }
+  .g-cells { grid-column: 2 / span 10; display: grid; grid-template-columns: repeat(10, 1fr); position: relative;
+    background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: 10% 100%; }
+  .bar { grid-row: 1; align-self: center; height: 16px; border-radius: 8px; margin: 0 3px; }
+  .g-phase .bar { height: 20px; }
+  .g-task .bar { opacity: .55; height: 10px; }
+  .milestone { grid-row: 1; align-self: center; justify-self: end; width: 14px; height: 14px; transform: rotate(45deg); background: #fff; border: 3px solid var(--brand-dark); margin-right: -7px; z-index: 1; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; transform: rotate(45deg); background: #fff; border: 3px solid var(--brand-dark); margin-right: 6px; vertical-align: -1px; }
+
+  /* Tabla de entregas */
+  table { width: 100%; border-collapse: collapse; }
+  th { background: var(--brand-dark); color: #fff; text-align: left; padding: 9px 10px; font-size: 12px; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: var(--soft); }
+  td:first-child { font-weight: 700; color: var(--brand); white-space: nowrap; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .box { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .box h3 { margin: 0 0 8px; font-size: 14px; color: var(--brand); }
+  .box ul { margin: 0; padding-left: 18px; }
+  .box li { margin: 3px 0; }
+  .crm { border: 2px solid var(--f4); background: #fff6f6; }
+  .crm h3 { color: var(--f4); }
+  footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  @media (max-width: 760px) {
+    .summary, .cols { grid-template-columns: 1fr 1fr; }
+    .g-row { grid-template-columns: 150px repeat(10, 1fr); }
+    .gantt { overflow-x: auto; }
+    .cols { grid-template-columns: 1fr; }
+  }
+  @media print {
+    @page { size: A4 landscape; margin: 9mm; }
+    body { font-size: 10.5px; }
+    .page { padding: 0; max-width: none; }
+    .hero { padding: 26px 36px; border-radius: 10px; min-height: 150mm; display: flex; flex-direction: column; }
+    .hero h1 { font-size: 40px; margin: auto 0 12px; }
+    .hero .subtitle { font-size: 13px; }
+    .handle { margin-top: auto; padding-top: 18px; }
+    .logo img { width: 64px; }
+    .summary { margin-top: 12px; gap: 10px; }
+    .kpi { padding: 6px 10px; }
+    .kpi b { font-size: 15px; }
+    h2 { margin: 14px 0 8px; font-size: 13px; }
+    .g-row { min-height: 0; grid-template-columns: 250px repeat(10, 1fr); }
+    .g-label { padding: 2px 10px; }
+    .g-task .g-label { padding-left: 26px; }
+    .g-head div { padding: 4px; }
+    .bar { height: 12px; }
+    .g-phase .bar { height: 14px; }
+    .g-task .bar { height: 8px; }
+    .milestone { width: 11px; height: 11px; }
+    .legend { margin-top: 6px; }
+    td, th { padding: 6px 8px; }
+    .box { padding: 10px 14px; }
+    h2, h3 { break-after: avoid; }
+    .gantt, .box, tr { break-inside: avoid; }
+    .pb { break-before: page; }
+    footer { margin-top: 14px; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <section class="hero">
+    <div class="hero-top">
+      <div class="logo">
+        <img src="data:image/png;base64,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" alt="Grupo Globast">
+        <div class="logo-text">GRUPO GLOBAST<small>MARKETING · TECNOLOGÍA · VENTAS</small></div>
+      </div>
+      <div class="doc-meta">Cronograma de implementación<br>Versión 1.0 · Referencial</div>
+    </div>
+    <h1>Agente de ventas <b>WhatsApp + IA</b><br>con integración <b>CRM</b></h1>
+    <p class="subtitle">Plan de entregas por fases para un agente comercial que atiende los leads de Meta Ads, los califica, agenda visitas y los gestiona dentro del embudo de ventas del CRM.</p>
+    <div class="handle">@GRUPO.GLOBAST</div>
+  </section>
+
+  <div class="summary">
+    <div class="kpi"><b>10 semanas</b><span>Duración estimada total</span></div>
+    <div class="kpi"><b>7 fases</b><span>Con entregable en cada una</span></div>
+    <div class="kpi"><b>Semana 4</b><span>Piloto con clientes reales</span></div>
+    <div class="kpi"><b>Semana 7</b><span>Salida a producción</span></div>
+  </div>
+
+  <h2 class="pb">Cronograma general</h2>
+  <div class="gantt">
+    <div class="g-row g-head"><div>Fase / actividad</div><div>S1</div><div>S2</div><div>S3</div><div>S4</div><div>S5</div><div>S6</div><div>S7</div><div>S8</div><div>S9</div><div>S10</div></div>
+
+    <div class="g-row g-phase"><div class="g-label"><span class="dot" style="background:var(--f1)"></span>F1. Arranque y levantamiento</div>
+      <div class="g-cells"><div class="bar" style="grid-column:1/2;background:var(--f1)"></div><div class="milestone" style="grid-column:1/2"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Kickoff, accesos y material del proyecto</div><div class="g-cells"><div class="bar" style="grid-column:1/2;background:var(--f1)"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Diseño del embudo y etapas de venta</div><div class="g-cells"><div class="bar" style="grid-column:1/2;background:var(--f1)"></div></div></div>
+
+    <div class="g-row g-phase"><div class="g-label"><span class="dot" style="background:var(--f2)"></span>F2. Agente comercial base</div>
+      <div class="g-cells"><div class="bar" style="grid-column:1/4;background:var(--f2)"></div><div class="milestone" style="grid-column:3/4"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Guion de ventas, objeciones y calificación</div><div class="g-cells"><div class="bar" style="grid-column:1/3;background:var(--f2)"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Embudo, avisos al asesor y pausa humana</div><div class="g-cells"><div class="bar" style="grid-column:2/4;background:var(--f2)"></div></div></div>
+
+    <div class="g-row g-phase"><div class="g-label"><span class="dot" style="background:var(--f3)"></span>F3. Piloto controlado</div>
+      <div class="g-cells"><div class="bar" style="grid-column:4/5;background:var(--f3)"></div><div class="milestone" style="grid-column:4/5"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Pruebas internas y ajuste de tono</div><div class="g-cells"><div class="bar" style="grid-column:4/5;background:var(--f3)"></div></div></div>
+
+    <div class="g-row g-phase"><div class="g-label"><span class="dot" style="background:var(--f4)"></span>F4. Integración con el CRM</div>
+      <div class="g-cells"><div class="bar" style="grid-column:4/7;background:var(--f4)"></div><div class="milestone" style="grid-column:6/7"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Mapeo de campos y pipeline</div><div class="g-cells"><div class="bar" style="grid-column:4/5;background:var(--f4)"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Sincronización bidireccional de etapas</div><div class="g-cells"><div class="bar" style="grid-column:5/7;background:var(--f4)"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Asignación de asesores y actividades</div><div class="g-cells"><div class="bar" style="grid-column:5/7;background:var(--f4)"></div></div></div>
+
+    <div class="g-row g-phase"><div class="g-label"><span class="dot" style="background:var(--f5)"></span>F5. Automatizaciones y contenido</div>
+      <div class="g-cells"><div class="bar" style="grid-column:5/7;background:var(--f5)"></div><div class="milestone" style="grid-column:6/7"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Brochure, fotos, ubicación y notas de voz</div><div class="g-cells"><div class="bar" style="grid-column:5/6;background:var(--f5)"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Seguimientos, recordatorios y agenda</div><div class="g-cells"><div class="bar" style="grid-column:5/7;background:var(--f5)"></div></div></div>
+
+    <div class="g-row g-phase"><div class="g-label"><span class="dot" style="background:var(--f6)"></span>F6. Producción y API oficial</div>
+      <div class="g-cells"><div class="bar" style="grid-column:6/8;background:var(--f6)"></div><div class="milestone" style="grid-column:7/8"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">WhatsApp Cloud API y plantillas Meta</div><div class="g-cells"><div class="bar" style="grid-column:6/8;background:var(--f6)"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Capacitación del equipo y salida en vivo</div><div class="g-cells"><div class="bar" style="grid-column:7/8;background:var(--f6)"></div></div></div>
+
+    <div class="g-row g-phase"><div class="g-label"><span class="dot" style="background:var(--f7)"></span>F7. Acompañamiento y optimización</div>
+      <div class="g-cells"><div class="bar" style="grid-column:8/11;background:var(--f7)"></div><div class="milestone" style="grid-column:10/11"></div></div></div>
+    <div class="g-row g-task"><div class="g-label">Reportes semanales y mejoras de conversión</div><div class="g-cells"><div class="bar" style="grid-column:8/11;background:var(--f7)"></div></div></div>
+  </div>
+  <div class="legend"><span><i></i>Hito / entrega formal</span><span>S = semana desde el kickoff</span></div>
+
+  <h2 class="pb">Entregables por fase</h2>
+  <table>
+    <thead><tr><th>Fase</th><th>Semanas</th><th>Qué se entrega</th><th>Hito de aceptación</th></tr></thead>
+    <tbody>
+      <tr><td>F1. Arranque</td><td>S1</td>
+        <td>Reunión de kickoff, inventario de accesos (WhatsApp, Meta Business, CRM, Google), base de conocimiento del proyecto, definición de etapas del embudo y del perfil de lead calificado.</td>
+        <td>Documento de alcance y embudo aprobado por el cliente.</td></tr>
+      <tr><td>F2. Agente base</td><td>S1 – S3</td>
+        <td>Agente con IA que responde, califica (Caliente / Tibio / Frío), maneja objeciones y propone la visita. Embudo de 9 etapas, avisos al asesor por WhatsApp, pausa automática cuando escribe un humano y comandos para el equipo.</td>
+        <td>Demo funcionando en un número de prueba.</td></tr>
+      <tr><td>F3. Piloto</td><td>S4</td>
+        <td>Pruebas con números internos y luego con una fracción del tráfico de anuncios. Ajustes de tono, mensajes y reglas de calificación.</td>
+        <td>Conversaciones revisadas y aprobadas por el equipo comercial.</td></tr>
+      <tr><td>F4. Integración CRM</td><td>S4 – S6</td>
+        <td>Creación automática de contacto y oportunidad en el CRM, mapeo de campos (presupuesto, crédito, fecha de visita, temperatura, origen), sincronización bidireccional de etapas, asignación de asesor, registro del historial de conversación como actividad.</td>
+        <td>Leads del piloto visibles en el pipeline del CRM en la etapa correcta.</td></tr>
+      <tr><td>F5. Automatizaciones</td><td>S5 – S6</td>
+        <td>Envío de brochure, fotos, video y ubicación; transcripción de notas de voz; seguimientos automáticos por etapa; recordatorio de visita; agenda conectada al calendario de los asesores.</td>
+        <td>Flujos completos probados de punta a punta.</td></tr>
+      <tr><td>F6. Producción</td><td>S6 – S7</td>
+        <td>Migración a la API oficial de WhatsApp (Cloud API) con número verificado y plantillas aprobadas por Meta, atribución del anuncio de origen, despliegue en servidor, monitoreo, capacitación y manual de uso para asesores.</td>
+        <td>Agente atendiendo el 100% del tráfico de campañas.</td></tr>
+      <tr><td>F7. Optimización</td><td>S8 – S10</td>
+        <td>Reporte semanal del embudo (leads, calificados, visitas, ventas, costo por lead calificado), mejoras de guion y reglas según resultados, cierre del proyecto.</td>
+        <td>Informe final de resultados y plan de mejora continua.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="pb">Integración CRM: alcance</h2>
+  <div class="cols">
+    <div class="box crm">
+      <h3>Qué se integra</h3>
+      <ul>
+        <li>Alta automática de contacto y oportunidad por cada lead nuevo.</li>
+        <li>Pipeline del CRM alineado a las etapas del embudo del agente.</li>
+        <li>Sincronización en ambos sentidos: si el asesor mueve la etapa en el CRM, el agente cambia su objetivo con ese cliente.</li>
+        <li>Campos: nombre, teléfono, presupuesto, forma de pago, fecha de visita, temperatura, notas y anuncio de origen.</li>
+        <li>Asignación del asesor responsable (por turnos o por reglas).</li>
+        <li>Resumen de la conversación y seguimientos registrados como actividades.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Compatibilidad y requisitos</h3>
+      <ul>
+        <li>CRM con API: HubSpot, Pipedrive, Zoho, Odoo, Salesforce u otro a definir en F1.</li>
+        <li>Mientras se integra el CRM, Google Sheets funciona como tablero temporal del equipo.</li>
+        <li>Usuario o token de integración con permisos de escritura, entregado por el cliente.</li>
+        <li>Definición conjunta de etapas, campos obligatorios y reglas de asignación.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Responsabilidades</h2>
+  <div class="cols">
+    <div class="box">
+      <h3>Grupo Globast</h3>
+      <ul>
+        <li>Diseño del embudo, guion comercial y configuración del agente.</li>
+        <li>Desarrollo, integración con el CRM y automatizaciones.</li>
+        <li>Despliegue, monitoreo y soporte durante el proyecto.</li>
+        <li>Capacitación del equipo y reportes de resultados.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Cliente</h3>
+      <ul>
+        <li>Información comercial vigente: precios, planes de pago, promociones y material gráfico.</li>
+        <li>Accesos: número de WhatsApp, Meta Business Manager y CRM.</li>
+        <li>Asesores disponibles para recibir los leads y validar el piloto.</li>
+        <li>Aprobación de cada hito en un máximo de 3 días hábiles.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <span>Grupo Globast · Cronograma referencial. Las semanas se cuentan desde el kickoff y pueden ajustarse según accesos, aprobaciones y el CRM del cliente.</span>
+    <span>Confidencial</span>
+  </footer>
+</div>
+</body>
+</html>
