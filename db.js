@@ -70,11 +70,30 @@ db.exec(`
   );
 `);
 
+// Migraciones: columnas agregadas después de la primera versión.
+const MIGRATIONS = {
+  kommo_lead_id: 'INTEGER',
+  kommo_contact_id: 'INTEGER',
+  kommo_status_id: 'INTEGER',
+  kommo_dirty: 'INTEGER NOT NULL DEFAULT 1',
+  kommo_note_hash: 'TEXT',
+  kommo_error: 'TEXT',
+};
+const existingCols = new Set(db.prepare('PRAGMA table_info(leads)').all().map((c) => c.name));
+for (const [col, type] of Object.entries(MIGRATIONS)) {
+  if (!existingCols.has(col)) db.exec(`ALTER TABLE leads ADD COLUMN ${col} ${type}`);
+}
+db.exec(`
+  CREATE INDEX IF NOT EXISTS idx_leads_kommo ON leads(kommo_lead_id);
+  CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT);
+`);
+
 const LEAD_FIELDS = new Set([
   'chat_id', 'nombre', 'profile_name', 'etapa', 'calificacion', 'temperatura', 'presupuesto',
   'tipo_credito', 'fecha_visita', 'interes', 'notas', 'updated_at', 'etapa_at', 'last_inbound_at',
   'last_outbound_at', 'last_message', 'followups_sent', 'next_followup_at', 'reminder_sent',
   'postvisit_alerted', 'paused_until', 'sheet_etapa', 'sheet_dirty',
+  'kommo_lead_id', 'kommo_contact_id', 'kommo_status_id', 'kommo_dirty', 'kommo_note_hash', 'kommo_error',
 ]);
 
 const stmts = {
@@ -95,6 +114,10 @@ const stmts = {
   byEtapa: db.prepare('SELECT * FROM leads WHERE etapa = ?'),
   funnel: db.prepare('SELECT etapa, COUNT(*) AS total FROM leads GROUP BY etapa'),
   dirty: db.prepare('SELECT * FROM leads WHERE sheet_dirty = 1 LIMIT 50'),
+  kommoDirty: db.prepare('SELECT * FROM leads WHERE kommo_dirty = 1 ORDER BY updated_at LIMIT 25'),
+  byKommoId: db.prepare('SELECT * FROM leads WHERE kommo_lead_id = ?'),
+  kvGet: db.prepare('SELECT value FROM kv WHERE key = ?'),
+  kvSet: db.prepare('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'),
   paused: db.prepare('SELECT phone, paused_until FROM leads WHERE paused_until IS NOT NULL AND paused_until > ?'),
 };
 
@@ -109,6 +132,8 @@ function ensureLead(phone) {
 }
 
 function updateLead(phone, fields) {
+  // Todo cambio que debe reflejarse en la hoja también debe llegar a Kommo.
+  if (fields.sheet_dirty === 1 && fields.kommo_dirty === undefined) fields = { ...fields, kommo_dirty: 1 };
   const keys = Object.keys(fields).filter((k) => LEAD_FIELDS.has(k));
   if (!keys.length) return getLead(phone);
   const sets = keys.map((k) => `${k} = ?`).join(', ');
@@ -142,5 +167,9 @@ module.exports = {
   funnelCounts: () => stmts.funnel.all(),
   reachedStages: () => db.prepare('SELECT phone, hacia AS etapa FROM etapa_historial UNION SELECT phone, etapa FROM leads').all(),
   dirtyLeads: () => stmts.dirty.all(),
+  kommoDirtyLeads: () => stmts.kommoDirty.all(),
+  leadByKommoId: (id) => stmts.byKommoId.get(id) || null,
+  kvGet: (key) => (stmts.kvGet.get(key) || {}).value ?? null,
+  kvSet: (key, value) => stmts.kvSet.run(key, String(value)),
   pausedLeads: (now) => stmts.paused.all(now),
 };

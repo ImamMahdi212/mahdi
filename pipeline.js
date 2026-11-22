@@ -3,6 +3,7 @@
 const EventEmitter = require('events');
 const store = require('./db');
 const crm = require('./crm');
+const kommo = require('./kommo');
 const logger = require('./logger');
 
 const TZ = process.env.TZ || 'America/Guayaquil';
@@ -388,6 +389,7 @@ function leadCard(lead) {
     `💰 ${[lead.presupuesto, lead.tipo_credito].filter(Boolean).join(' · ') || 'Sin dato'}`,
     `📅 Visita: ${lead.fecha_visita || 'Sin fecha'}`,
     lead.notas ? `📝 ${lead.notas}` : null,
+    lead.kommo_lead_id ? `🗂️ Kommo: ${kommo.leadUrl(lead.kommo_lead_id)}` : null,
   ]
     .filter(Boolean)
     .join('\n');
@@ -454,7 +456,10 @@ function startAutomations({ generate, sendToLead, intervalMs = 60 * 1000 }) {
   async function processVisits(now) {
     const hoy = localDate(now);
     for (const etapa of VISIT_STAGES) {
-      for (const lead of store.leadsByEtapa(etapa)) {
+      for (const snapshot of store.leadsByEtapa(etapa)) {
+        // Relee el lead: otra vuelta pudo haberlo actualizado mientras se enviaban mensajes.
+        const lead = store.getLead(snapshot.phone);
+        if (!lead || lead.etapa !== etapa) continue;
         const visita = parseVisitDate(lead.fecha_visita);
         if (!visita) continue;
 

@@ -10,6 +10,7 @@ const ai = require('./ai');
 const crm = require('./crm');
 const pipeline = require('./pipeline');
 const store = require('./db');
+const kommo = require('./kommo');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const DEBOUNCE_MS = parseInt(process.env.MESSAGE_DEBOUNCE_MS || '3500', 10);
@@ -140,7 +141,7 @@ async function notifyAdvisors(text) {
 const notify = (text) => notifyAdvisors(text).catch((err) => logger.error('Error notificando', { error: err.message }));
 
 pipeline.events.on('etapa', ({ lead, desde, hacia, por }) => {
-  if (por === 'asesor' || por === 'hoja') return; // el equipo ya sabe lo que hizo
+  if (por === 'asesor' || por === 'hoja' || por === 'crm') return; // el equipo ya sabe lo que hizo
   const card = pipeline.leadCard(lead);
   const n = lead.phone;
   switch (hacia) {
@@ -423,6 +424,7 @@ client.on('message_create', async (msg) => {
 // Automatizaciones del embudo y sincronización con Google Sheets
 // ---------------------------------------------------------------------------
 const sheetSync = pipeline.startSheetSync();
+const kommoSync = kommo.startSync({ setEtapa: (phone, etapa, por) => pipeline.setEtapa(phone, etapa, por) });
 let automations = null;
 
 function startAutomationsOnce() {
@@ -457,7 +459,10 @@ app.get('/health', async (req, res) => {
     pausedChats: store.pausedLeads(Date.now()).length,
     funnel: Object.fromEntries(pipeline.funnel().map((r) => [r.etapa, r.total])),
   };
-  if (req.query.deep === '1') body.crm = await crm.healthCheck();
+  if (req.query.deep === '1') {
+    body.sheets = await crm.healthCheck();
+    body.kommo = await kommo.healthCheck();
+  }
   res.status(healthy || ['waiting_qr', 'starting', 'authenticated'].includes(state.whatsapp) ? 200 : 503).json(body);
 });
 
@@ -478,6 +483,7 @@ async function shutdown(code = 0) {
   try {
     server.close();
     await sheetSync.push();
+    await kommoSync.push();
     await client.destroy();
     store.db.close();
   } catch (err) {
